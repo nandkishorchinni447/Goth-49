@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Brain Reactor: Arena Edition</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root { --blue: #2563eb; --light-blue: #38bdf8; --red: #ef4444; --dark: #020617; --gold: #fbbf24; --green: #10b981; --purple: #a855f7; }
+  body { margin:0; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:var(--dark); color:white; display:flex; justify-content:center; align-items:center; min-height:100vh; overflow:hidden; transition: 0.5s; }
+  .container { width:95%; max-width:450px; text-align:center; position: relative; z-index: 10; }
+  .hidden { display:none !important; }
+  
+  /* Profile Style Home Card */
+  #homeProfileCard { display:flex; align-items:center; background:rgba(255,255,255,0.07); padding:12px; border-radius:15px; border-left:4px solid var(--light-blue); margin-bottom:20px; cursor:pointer; transition: 0.3s; }
+  #homeProfileCard:hover { background:rgba(255,255,255,0.12); transform: translateY(-2px); }
+
+  /* Overload Visuals */
+  body.overload-active { background: radial-gradient(circle, #6a040f, #020617) !important; animation: pulseBg 2s infinite; }
+  .overload-text { color: var(--red) !important; text-shadow: 0 0 20px #ff0000; animation: shakeText 0.1s infinite; }
+  @keyframes pulseBg { 0%, 100% { opacity: 1; } 50% { opacity: 0.8; } }
+  @keyframes shakeText { 0% { transform: translate(1px, 1px); } 50% { transform: translate(-1px, -1px); } }
+
+  /* Buttons */
+  button { padding:14px 20px; margin:8px; font-size:16px; border:none; border-radius:12px; cursor:pointer; background:var(--blue); color:white; font-weight:bold; transition: 0.2s; }
+  button:hover { background:var(--light-blue); transform: scale(1.03); }
+  button:disabled { background: #1e293b; color: #64748b; cursor: not-allowed; }
+  
+  /* Progress Bars */
+  .progress { height:10px; background: rgba(255,255,255,0.1); border-radius:6px; margin:15px 0; overflow: hidden; }
+  .bar { height:100%; width:100%; background:linear-gradient(90deg,var(--light-blue),#60a5fa); transition: width 0.1s linear; }
+  
+  .options { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:15px; }
+  .option-btn { padding:18px; border-radius:12px; background:#1e293b; color:white; font-size:18px; border: 1px solid #334155; }
+  
+  canvas { position:absolute; top:0; left:0; pointer-events:none; z-index: 1; }
+</style>
+</head>
+<body>
+
+<div class="container" id="homeScreen">
+  <div id="homeProfileCard" onclick="openProfile()">
+    <img id="homeRankIcon" src="spark.png" style="width:55px; height:55px; filter:drop-shadow(0 0 5px var(--light-blue));">
+    <div style="text-align:left; margin-left:15px; flex-grow:1;">
+      <div id="displayPlayerName" style="font-weight:bold; font-size:1.1rem;">PLAYER</div>
+      <div id="homeRankTitle" style="font-size:0.8rem; font-weight:bold;">SPARK</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:0.7rem; color:#94a3b8;">UID: 8823491</div>
+      <div style="color:var(--gold); font-weight:bold;">★ <span id="homeBP">0</span></div>
+    </div>
+  </div>
+
+  <h1 style="font-size:2.2rem; margin-bottom:10px;">BRAIN REACTOR</h1>
+  <button id="soloBtn" style="width:80%;">Solo Mode</button>
+  <button id="friendBtn" style="width:80%; background:var(--green);">Friend Duel (Turn-Based)</button>
+  <button id="arenaBtn" style="width:80%;" disabled>⚔️ Arena (1000 BP)</button>
+</div>
+
+<div class="container hidden" id="profileScreen" style="background:#020617; border:2px solid #334155; border-radius:20px; overflow:hidden;">
+  <div style="background:linear-gradient(135deg, #1e293b, #0f172a); padding:25px; border-bottom:2px solid var(--light-blue);">
+    <div style="text-align:right; font-size:0.7rem; color:var(--gold); margin-bottom:10px;">GLOBAL RANK: <span id="profGlobalRank">#--</span></div>
+    <div style="display:flex; align-items:center; gap:20px;">
+      <div style="position:relative;">
+        <img id="modalRankLogo" src="spark.png" style="width:85px; filter:drop-shadow(0 0 10px var(--light-blue));">
+        <div id="leagueBadge" style="position:absolute; bottom:-5px; right:-5px; background:var(--red); padding:2px 6px; border-radius:4px; font-size:0.6rem; font-weight:bold;">LEAGUE I</div>
+      </div>
+      <div style="text-align:left;">
+        <input type="text" id="editNameInput" style="background:rgba(255,255,255,0.05); border:1px solid #475569; color:white; padding:5px; border-radius:5px; width:140px; font-size:1.2rem; font-weight:bold;">
+        <div id="modalRankName" style="color:var(--light-blue); font-weight:bold; letter-spacing:1px; margin-top:3px;">SPARK</div>
+        <div style="font-size:0.7rem; color:#94a3b8; margin-top:5px;">BEST: <span id="profBestRank" style="color:white;">SPARK</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:15px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+    <div style="background:rgba(16,185,129,0.1); border:1px solid #10b981; padding:10px; border-radius:10px;">
+      <div style="color:#10b981; font-size:0.6rem; font-weight:bold;">STRENGTH</div>
+      <div id="profStrength" style="font-size:0.8rem; font-weight:bold; margin-top:4px;">Consistent</div>
+    </div>
+    <div style="background:rgba(239,68,68,0.1); border:1px solid #ef4444; padding:10px; border-radius:10px;">
+      <div style="color:#ef4444; font-size:0.6rem; font-weight:bold;">WEAKNESS</div>
+      <div id="profWeakness" style="font-size:0.8rem; font-weight:bold; margin-top:4px;">Mental Fatigue</div>
+    </div>
+  </div>
+
+  <div style="padding:0 15px 15px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+    <div style="background:#1e293b; padding:12px; border-radius:10px;">
+      <div style="color:#94a3b8; font-size:0.6rem;">HIGH SCORE</div>
+      <div id="profHighScore" style="font-size:1.1rem; font-weight:bold;">0</div>
+    </div>
+    <div style="background:#1e293b; padding:12px; border-radius:10px;">
+      <div style="color:#94a3b8; font-size:0.6rem;">WIN RATIO</div>
+      <div id="profWinRatio" style="font-size:1.1rem; font-weight:bold;">0%</div>
+    </div>
+  </div>
+
+  <button onclick="saveProfile()" style="width:100%; border-radius:0; margin:0; background:var(--light-blue); color:black;">UPDATE RECORD</button>
+</div>
+
+<div class="container hidden" id="gameScreen">
+  <h2 id="headerLabel">STABLE</h2>
+  <div id="subLabel">Round 1</div>
+  <div class="progress"><div class="bar" id="progressBar"></div></div>
+  <div id="taskText" style="font-size:32px; font-weight:bold; margin:30px 0; min-height:80px;"></div>
+  <div class="options" id="optionsBox">
+    <button class="option-btn" id="opt1"></button>
+    <button class="option-btn" id="opt2"></button>
+    <button class="option-btn" id="opt3"></button>
+    <button class="option-btn" id="opt4"></button>
+  </div>
+</div>
+
+<div class="container hidden" id="winnerScreen">
+  <h1 id="winMsg">FINISHED</h1>
+  <div id="winStats" style="margin-bottom:20px; font-size:1.1rem; line-height:1.6; color:#94a3b8;"></div>
+  <button onclick="location.reload()">Back to Menu</button>
+</div>
+
+<canvas id="particleCanvas"></canvas>
+
+<script>
+// --- GAME STATE ---
+let brainPoints = parseInt(localStorage.getItem('brainPoints')) || 0;
+let playerName = localStorage.getItem('playerName') || "PLAYER_1";
+let arenaWins = parseInt(localStorage.getItem('arenaWins')) || 0;
+let totalMatches = parseInt(localStorage.getItem('totalMatches')) || 0;
+let bestSolo = parseInt(localStorage.getItem('bestSolo')) || 0;
+let totalErrors = parseInt(localStorage.getItem('totalErrors')) || 0;
+let highestRankName = localStorage.getItem('highestRankName') || "SPARK";
+
+let mode = "solo", round = 0, currentAns, timer, taskStart, startTime;
+let p1Data = { time:0, correct:0 }, p2Data = { time:0, correct:0 }, currentPlayer = 1;
+
+const ranks = [
+  { name: "SPARK", min: 0, color: "#f97316", file: "spark.png" },
+  { name: "SURGE", min: 500, color: "#3b82f6", file: "surge.png" },
+  { name: "FOCUS", min: 1000, color: "#06b6d4", file: "focus.png" },
+  { name: "PHOENIX", min: 1500, color: "#ef4444", file: "phoenix.png" },
+  { name: "SYNAPSE", min: 2000, color: "#d946ef", file: "synapse.png" },
+  { name: "APEX", min: 2500, color: "#eab308", file: "apex.png" },
+  { name: "REACTOR", min: 3000, color: "#a855f7", file: "reactor.png" }
+];
+
+function getRank(pts) { return ranks.slice().reverse().find(r => pts >= r.min); }
+
+function updateHomeUI() {
+    const r = getRank(brainPoints);
+    document.getElementById('displayPlayerName').textContent = playerName;
+    document.getElementById('homeRankTitle').textContent = r.name;
+    document.getElementById('homeRankTitle').style.color = r.color;
+    document.getElementById('homeRankIcon').src = r.file;
+    document.getElementById('homeBP').textContent = brainPoints;
+    document.getElementById('arenaBtn').disabled = brainPoints < 1000;
+}
+updateHomeUI();
+
+// --- NAVIGATION ---
+document.getElementById('soloBtn').onclick = () => { mode="solo"; start(); };
+document.getElementById('friendBtn').onclick = () => { mode="friend"; currentPlayer=1; start(); };
+
+function start() {
+    document.getElementById('homeScreen').classList.add('hidden');
+    document.getElementById('gameScreen').classList.remove('hidden');
+    round = 0; 
+    if(mode === "friend") {
+        p1Data = {time:0, correct:0}; p2Data = {time:0, correct:0};
+        document.getElementById('headerLabel').textContent = "PLAYER 1";
+        document.getElementById('taskText').textContent = "Ready?";
+        setTimeout(nextTask, 1000);
+    } else nextTask();
+}
+
+// --- PROFILE LOGIC ---
+function openProfile() {
+    document.getElementById('homeScreen').classList.add('hidden');
+    document.getElementById('profileScreen').classList.remove('hidden');
+    const r = getRank(brainPoints);
+    const nextR = ranks[ranks.indexOf(r) + 1];
+
+    document.getElementById('modalRankLogo').src = r.file;
+    document.getElementById('modalRankName').textContent = r.name;
+    document.getElementById('modalRankName').style.color = r.color;
+    document.getElementById('editNameInput').value = playerName;
+    document.getElementById('profHighScore').textContent = bestSolo * 10;
+    document.getElementById('profWinRatio').textContent = totalMatches > 0 ? Math.round((arenaWins/totalMatches)*100)+"%" : "0%";
+    
+    // League and Global Rank
+    let progress = nextR ? (brainPoints - r.min) / (nextR.min - r.min) : 1;
+    document.getElementById('leagueBadge').textContent = "LEAGUE " + (progress > 0.6 ? "III" : progress > 0.3 ? "II" : "I");
+    document.getElementById('profGlobalRank').textContent = "#" + (Math.floor(50000 / (brainPoints/10 + 1)) + 1).toLocaleString();
+    document.getElementById('profBestRank').textContent = highestRankName;
+
+    // Traits
+    document.getElementById('profStrength').textContent = bestSolo > 12 ? "Endurance King" : "Consistent";
+    document.getElementById('profWeakness').textContent = totalErrors > 15 ? "Panic Clicks" : "Mental Fatigue";
+}
+
+function saveProfile() {
+    playerName = document.getElementById('editNameInput').value || "PLAYER";
+    localStorage.setItem('playerName', playerName);
+    document.getElementById('profileScreen').classList.add('hidden');
+    document.getElementById('homeScreen').classList.remove('hidden');
+    updateHomeUI();
+}
+
+// --- CORE GAMEPLAY ---
+function nextTask() {
+    round++;
+    if(round === 1) startTime = Date.now();
+    if(mode === "friend" && round > 7) { finishTurn(); return; }
+
+    if(mode === "solo" && round > 5) {
+        document.body.classList.add('overload-active');
+        document.getElementById('headerLabel').classList.add('overload-text');
+    }
+
+    document.getElementById('subLabel').textContent = "Round " + round + (mode === "friend" ? "/7" : "");
+    
+    // Generate simple math or color tasks
+    const a = Math.floor(Math.random() * (round > 5 ? 30 : 12)) + 2;
+    const b = Math.floor(Math.random() * (round > 5 ? 30 : 12)) + 2;
+    currentAns = a + b;
+    document.getElementById('taskText').textContent = `${a} + ${b}`;
+
+    const opts = [currentAns, currentAns + 2, currentAns - 3, currentAns + 5].sort(() => Math.random() - 0.5);
+    [1,2,3,4].forEach((n, i) => {
+        const btn = document.getElementById('opt' + n);
+        btn.textContent = opts[i];
+        btn.onclick = () => { if(opts[i] == currentAns) handleCorrect(); else handleFail(); };
+    });
+    startTimer();
+}
+
+function startTimer() {
+    clearInterval(timer); taskStart = Date.now();
+    timer = setInterval(() => {
+        let p = 1 - (Date.now() - taskStart) / 3000;
+        document.getElementById('progressBar').style.width = (p*100) + "%";
+        if(p <= 0) handleFail();
+    }, 20);
+}
+
+function handleCorrect() {
+    clearInterval(timer);
+    if(mode === "friend") { if(currentPlayer === 1) p1Data.correct++; else p2Data.correct++; }
+    nextTask();
+}
+
+function handleFail() {
+    clearInterval(timer);
+    totalErrors++; localStorage.setItem('totalErrors', totalErrors);
+    if(mode === "solo") endSolo();
+    else nextTask();
+}
+
+function finishTurn() {
+    let time = (Date.now() - startTime) / 1000;
+    if(currentPlayer === 1) {
+        p1Data.time = time;
+        currentPlayer = 2; round = 0;
+        document.getElementById('taskText').textContent = "P1 DONE! P2 IN 5s";
+        setTimeout(nextTask, 5000);
+    } else {
+        p2Data.time = time;
+        endFriendDuel();
+    }
+}
+
+function endSolo() {
+    document.getElementById('gameScreen').classList.add('hidden');
+    document.getElementById('winnerScreen').classList.remove('hidden');
+    if(round - 1 > bestSolo) { bestSolo = round - 1; localStorage.setItem('bestSolo', bestSolo); }
+    if(brainPoints < 1000) { brainPoints += (round-1)*5; localStorage.setItem('brainPoints', brainPoints); }
+    document.getElementById('winStats').innerHTML = `Score: ${(round-1)*10}<br>Rounds: ${round-1}`;
+}
+
+function endFriendDuel() {
+    document.getElementById('gameScreen').classList.add('hidden');
+    document.getElementById('winnerScreen').classList.remove('hidden');
+    let winner = (p1Data.correct > p2Data.correct) ? "PLAYER 1" : (p2Data.correct > p1Data.correct) ? "PLAYER 2" : (p1Data.time < p2Data.time ? "PLAYER 1" : "PLAYER 2");
+    document.getElementById('winMsg').textContent = winner + " WINS!";
+    document.getElementById('winStats').innerHTML = `P1: ${p1Data.correct}/7 (${p1Data.time.toFixed(1)}s)<br>P2: ${p2Data.correct}/7 (${p2Data.time.toFixed(1)}s)`;
+}
+</script>
+</body>
+</html>
+
